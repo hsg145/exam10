@@ -458,7 +458,12 @@ function LoginScreen({ note, onSignedIn }: { note?: string; onSignedIn: () => vo
         setPassword('');
         if (data.session) onSignedIn();
       } catch (e) {
-        setErr(errMsg(e));
+        const raw = errMsg(e);
+        setErr(
+          /could not find the function|schema cache|does not exist/i.test(raw)
+            ? 'قاعدة البيانات غير مهيّأة — نفّذ ملف supabase/schema.sql أولاً'
+            : raw,
+        );
         setBusy(false);
       }
     },
