@@ -6,6 +6,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { Figure, NumberLine } from '../src/lib/graph';
 import { fmtLine } from '../src/lib/format';
 import { QUESTION_BANK } from '../src/data/questionBank';
+import { QUESTIONS as WEATHER_QUESTIONS } from '../src/weather/questions';
 
 const renderFigure = (spec: unknown) =>
   spec ? renderToStaticMarkup(<Figure spec={spec as never} />) : '';
@@ -13,4 +14,4 @@ const renderFigure = (spec: unknown) =>
 const renderNumberLine = (spec: unknown) =>
   spec ? renderToStaticMarkup(<NumberLine spec={spec as never} />) : '';
 
-export { QUESTION_BANK, fmtLine, renderFigure, renderNumberLine };
+export { QUESTION_BANK, WEATHER_QUESTIONS, fmtLine, renderFigure, renderNumberLine };

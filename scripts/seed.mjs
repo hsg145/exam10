@@ -19,7 +19,9 @@ function loadEnv(file = '.env.local') {
   return out;
 }
 
-const env = { ...loadEnv(), ...process.env };
+/* .env.local wins over ambient shell variables (this machine exports keys for
+   another Supabase project, which would otherwise override the file). */
+const env = { ...process.env, ...loadEnv() };
 const url = env.VITE_SUPABASE_URL ?? env.SUPABASE_URL;
 const secret = env.SUPABASE_SERVICE_ROLE_KEY ?? env.SUPABASE_SECRET_KEY;
 

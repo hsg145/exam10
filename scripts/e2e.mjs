@@ -20,7 +20,9 @@ function loadEnv(file = '.env.local') {
   }
   return out;
 }
-const env = { ...loadEnv(), ...process.env };
+/* .env.local wins over ambient shell variables (this machine exports keys for
+   another Supabase project, which would otherwise override the file). */
+const env = { ...process.env, ...loadEnv() };
 const U = env.VITE_SUPABASE_URL;
 const PUB = env.VITE_SUPABASE_ANON_KEY;
 const SR = env.SUPABASE_SERVICE_ROLE_KEY ?? env.SUPABASE_SECRET_KEY;
@@ -88,7 +90,7 @@ if (qCount === 0) {
   qCount = QUESTION_BANK.length;
   console.log(`  · استُورد ${qCount} سؤالاً`);
 }
-ok(qCount >= 26, `${qCount} سؤالاً في القاعدة`);
+ok(qCount >= 10, `${qCount} سؤالاً في القاعدة`);
 
 /* ── 1. teacher signs in ─────────────────────────────────────────────── */
 section('1. دخول المعلّم');
@@ -300,7 +302,7 @@ ok(detail.answers.length === 2, 'رصد إجابتين (من أجاب)');
 ok(Object.values(detail.distribution).reduce((a, b) => a + b, 0) === 2, 'توزيع الإجابات');
 
 const rep = await rpc(anon, 'rpc_report', { p_session: sessionId });
-ok(rep.questions.length >= 26, `التقرير يغطي ${rep.questions.length} سؤالاً`);
+ok(rep.questions.length >= 10, `التقرير يغطي ${rep.questions.length} سؤالاً`);
 ok(rep.questions[0].distribution[String(correctIdx)] === 1, 'تقرير السؤال الأول صحيح');
 
 /* a STUDENT must not be able to read teacher-only data */

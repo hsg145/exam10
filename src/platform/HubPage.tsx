@@ -59,7 +59,6 @@ export function HubPage() {
         <nav className="hub-nav" aria-label="التنقل">
           <a href="#/" aria-current="page">الرئيسية</a>
           <a href="#/join">دخول بالكود</a>
-          <a href="challenge.html">تحدي الطقس</a>
         </nav>
 
         <div className="hub-head__actions">
@@ -146,10 +145,6 @@ export function HubPage() {
 
               <div className="join-panel__foot">
                 <span>الكود يتغيّر كل 24 ساعة</span>
-                <a className="link-btn" href="challenge.html">
-                  <Icon name="sparkle" size={14} />
-                  جرّب تحدي الطقس الفردي
-                </a>
               </div>
             </div>
           </div>
@@ -261,10 +256,6 @@ export function HubPage() {
                 <Icon name="door" size={17} />
                 ادخل بالكود
               </a>
-              <a className="btn alt" href="challenge.html">
-                <Icon name="sparkle" size={17} />
-                تحدّي الطقس الفردي
-              </a>
             </div>
           </div>
           <ol className="hub-steps__list">
@@ -278,10 +269,6 @@ export function HubPage() {
 
       <footer className="hub-foot">
         <span><BrandMark size={22} /> اختبارات لايف — منصة الاختبار اللحظي</span>
-        <a className="hub-foot__challenge" href="challenge.html">
-          <Icon name="sparkle" size={13} />
-          تحدّي الطقس — English Grammar
-        </a>
         <span>صُنعت للفصول التي تحب التنافس</span>
       </footer>
     </div>

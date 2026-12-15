@@ -13,7 +13,7 @@ for (const line of readFileSync('.env.local', 'utf8').split(/\r?\n/)) {
   const m = /^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)\s*$/.exec(line);
   if (m) env[m[1]] = m[2].replace(/^["']|["']$/g, '');
 }
-const admin = createClient(env.VITE_SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, {
+const admin = createClient(env.VITE_SUPABASE_URL, env.SUPABASE_SECRET_KEY ?? env.SUPABASE_SERVICE_ROLE_KEY, {
   auth: { persistSession: false },
 });
 

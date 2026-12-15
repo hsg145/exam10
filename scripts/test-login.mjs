@@ -71,7 +71,7 @@ ok(back.session?.user?.id === data.user.id, 'getSession يُعيد نفس الم
 
 console.log('\n── ٤. صلاحيات ──');
 {
-  const admin = createClient(env.VITE_SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, {
+  const admin = createClient(env.VITE_SUPABASE_URL, env.SUPABASE_SECRET_KEY ?? env.SUPABASE_SERVICE_ROLE_KEY, {
     auth: { persistSession: false },
   });
   const { data: t } = await admin

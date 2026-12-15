@@ -18,7 +18,9 @@ function loadEnv(file = '.env.local') {
   }
   return out;
 }
-const env = { ...loadEnv(), ...process.env };
+/* .env.local wins over ambient shell variables (this machine exports keys for
+   another Supabase project, which would otherwise override the file). */
+const env = { ...process.env, ...loadEnv() };
 
 let pass = 0;
 let fail = 0;
@@ -27,7 +29,7 @@ const ok = (c, label, extra = '') => {
   console.log(`  ${c ? '✔' : '✖'} ${label}${extra ? '  ' + extra : ''}`);
 };
 
-const admin = createClient(env.VITE_SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, {
+const admin = createClient(env.VITE_SUPABASE_URL, env.SUPABASE_SECRET_KEY ?? env.SUPABASE_SERVICE_ROLE_KEY, {
   auth: { persistSession: false },
 });
 /* the student browser: publishable key only */

@@ -32,6 +32,8 @@ import { ReportPanel } from './ReportPanel';
 const SESSION_KEY = 'qlive.session';
 const BEAT = 12_000;
 const IDLE_MS = 20 * 60 * 1000;
+const AUTO_TITLE = 'English Grammar — Unit 5';
+const AUTO_SECONDS = 20;
 
 type Tab = 'live' | 'preview' | 'questions' | 'report';
 
@@ -48,12 +50,24 @@ interface GateResult {
   retryAt: string | null;
 }
 
-/** Asks the database whether this attempt is allowed (max 10 per 24 hours). */
-async function adminGate(email: string): Promise<GateResult> {
-  return rpc<GateResult>('rpc_admin_gate', {
-    p_email: email,
-    p_fingerprint: clientKey(),
-  });
+/**
+ * Asks the database whether this attempt is allowed (max 10 per 24 hours).
+ * Returns null when the database has not been migrated yet (missing function):
+ * Supabase Auth still verifies the password, and the teacher row is still
+ * checked before anything renders — so the console stays usable instead of
+ * locking the teacher out until schema.sql is re-run.
+ */
+async function adminGate(email: string): Promise<GateResult | null> {
+  try {
+    return await rpc<GateResult>('rpc_admin_gate', {
+      p_email: email,
+      p_fingerprint: clientKey(),
+    });
+  } catch (e) {
+    const m = errMsg(e);
+    if (/could not find the function|schema cache|does not exist/i.test(m)) return null;
+    throw e;
+  }
 }
 
 export function AdminApp() {
@@ -145,20 +159,34 @@ export function AdminApp() {
         setData(d);
         setError(null);
       } catch (e) {
-        if (!quiet) setError(errMsg(e));
+        const m = errMsg(e);
+        /* a saved session that was deleted is not an error — drop it and the
+           auto-create effect below opens a fresh room */
+        if (/الجلسة غير موجودة/.test(m)) {
+          save(SESSION_KEY, null);
+          setSessionId(null);
+          setData(null);
+          setCode(null);
+          return;
+        }
+        if (!quiet) setError(m);
       }
     },
     [sessionId],
   );
 
-  const pullCode = useCallback(async () => {
-    if (!sessionId) return;
-    try {
-      setCode(await activeCode(sessionId));
-    } catch (e) {
-      setError(errMsg(e));
-    }
-  }, [sessionId]);
+  const pullCode = useCallback(
+    async (sid?: string) => {
+      const id = sid ?? sessionId;
+      if (!id) return;
+      try {
+        setCode(await activeCode(id));
+      } catch (e) {
+        setError(errMsg(e));
+      }
+    },
+    [sessionId],
+  );
 
   /* ── session lifecycle ────────────────────────────────────────────────── */
   useEffect(() => {
@@ -235,11 +263,25 @@ export function AdminApp() {
       const id = await createSession(title, seconds);
       save(SESSION_KEY, id);
       setSessionId(id);
-      await pullCode();
+      await pullCode(id);
       return id;
     },
     [pullCode],
   );
+
+  /* Entering the console is enough: when this device has no session yet,
+     open the room (active questions loaded, door open, 24h join code) at once.
+     The teacher never has to press «إنشاء الجلسة» first. */
+  const autoCreating = useRef(false);
+  useEffect(() => {
+    if (auth.kind !== 'teacher' || sessionId || data || autoCreating.current) return;
+    autoCreating.current = true;
+    ensureSession(AUTO_TITLE, AUTO_SECONDS)
+      .catch((e) => setError(errMsg(e)))
+      .finally(() => {
+        autoCreating.current = false;
+      });
+  }, [auth.kind, data, ensureSession, sessionId]);
 
   const resumeSession = useCallback(async (id: string) => {
     save(SESSION_KEY, id);
@@ -434,11 +476,13 @@ function LoginScreen({ note, onSignedIn }: { note?: string; onSignedIn: () => vo
 
         /* Server-side counter: 10 attempts per 24 hours, per email or device. */
         const gate = await adminGate(id);
-        setLeft(gate.remaining);
-        if (!gate.allowed) {
-          setErr(lockedMessage(gate.retryAt));
-          setBusy(false);
-          return;
+        if (gate) {
+          setLeft(gate.remaining);
+          if (!gate.allowed) {
+            setErr(lockedMessage(gate.retryAt));
+            setBusy(false);
+            return;
+          }
         }
 
         const { data, error } = await supabase.auth.signInWithPassword({ email: id, password });

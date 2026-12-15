@@ -2,12 +2,16 @@
  * Creates (or resets) the single teacher account and registers it in
  * public.teachers.  Run once:
  *
- *     $env:TEACHER_EMAIL="you@school.edu"; $env:TEACHER_PASSWORD="…"; npm run create-teacher
+ *     npm run create-teacher
  *
- * The secret key is read from .env.local and NEVER bundled into the site.
+ * Reads TEACHER_EMAIL / TEACHER_PASSWORD / TEACHER_NAME and the secret key
+ * from .env.local. The secret key is NEVER bundled into the site.
+ *
+ * Talks to the Supabase Auth admin API + PostgREST directly with fetch: the
+ * newer sb_secret_… keys are accepted there, while supabase-js's auth client
+ * still refuses them with "Invalid API key".
  */
 import { readFileSync, existsSync } from 'node:fs';
-import { createClient } from '@supabase/supabase-js';
 
 function loadEnv(file = '.env.local') {
   if (!existsSync(file)) return {};
@@ -20,15 +24,17 @@ function loadEnv(file = '.env.local') {
   return out;
 }
 
-const env = { ...loadEnv(), ...process.env };
-const url = env.VITE_SUPABASE_URL ?? env.SUPABASE_URL;
-const secret = env.SUPABASE_SERVICE_ROLE_KEY ?? env.SUPABASE_SECRET_KEY;
+/* .env.local wins over ambient shell variables (this machine exports keys for
+   another Supabase project, which would otherwise override the file). */
+const env = { ...process.env, ...loadEnv() };
+const url = (env.VITE_SUPABASE_URL ?? env.SUPABASE_URL ?? '').replace(/\/+$/, '');
+const secret = (env.SUPABASE_SECRET_KEY ?? env.SUPABASE_SERVICE_ROLE_KEY ?? '').trim();
 const email = (env.TEACHER_EMAIL ?? '').trim();
 const password = env.TEACHER_PASSWORD ?? '';
 const fullName = (env.TEACHER_NAME ?? 'المعلّم').trim();
 
 if (!url || !secret) {
-  console.error('✖  أضف VITE_SUPABASE_URL و SUPABASE_SERVICE_ROLE_KEY إلى .env.local');
+  console.error('✖  أضف VITE_SUPABASE_URL و SUPABASE_SECRET_KEY إلى .env.local');
   process.exit(1);
 }
 if (!email) {
@@ -52,44 +58,66 @@ if (problems.length) {
   process.exit(1);
 }
 
-const admin = createClient(url, secret, { auth: { persistSession: false } });
+const headers = {
+  apikey: secret,
+  Authorization: `Bearer ${secret}`,
+  'Content-Type': 'application/json',
+};
 
-const { data: created, error: createErr } = await admin.auth.admin.createUser({
-  email,
-  password,
-  email_confirm: true,
-  user_metadata: { full_name: fullName },
-});
-let userId = created?.user?.id;
-
-if (createErr) {
-  if (/already|registered|exists/i.test(createErr.message)) {
-    console.log('•  الحساب موجود مسبقاً — جارٍ تحديث كلمة المرور…');
-    const { data: list, error: listErr } = await admin.auth.admin.listUsers({ perPage: 200 });
-    if (listErr) throw listErr;
-    const found = list.users.find((u) => u.email?.toLowerCase() === email.toLowerCase());
-    if (!found) throw new Error(`تعذّر العثور على ${email}`);
-    const { error: updErr } = await admin.auth.admin.updateUserById(found.id, {
-      password,
-      email_confirm: true,
-    });
-    if (updErr) throw updErr;
-    userId = found.id;
-  } else {
-    throw createErr;
+async function call(path, init = {}) {
+  const res = await fetch(`${url}${path}`, {
+    ...init,
+    headers: { ...headers, ...(init.headers ?? {}) },
+  });
+  const text = await res.text();
+  let data = null;
+  try {
+    data = text ? JSON.parse(text) : null;
+  } catch {
+    data = text;
   }
+  if (!res.ok) {
+    const msg = data?.msg ?? data?.message ?? data?.error_description ?? `HTTP ${res.status}`;
+    throw new Error(msg);
+  }
+  return data;
 }
 
-const { error: upErr } = await admin
-  .from('teachers')
-  .upsert({ id: userId, email, full_name: fullName }, { onConflict: 'id' });
-if (upErr) throw upErr;
+async function findUser() {
+  const data = await call('/auth/v1/admin/users?per_page=1000');
+  const users = data?.users ?? [];
+  return users.find((u) => u.email?.toLowerCase() === email.toLowerCase()) ?? null;
+}
 
-console.log(`
-✔  تم إنشاء حساب المعلّم
+let user = await findUser();
+if (user) {
+  console.log('•  الحساب موجود مسبقاً — جارٍ تحديث كلمة المرور…');
+  user = await call(`/auth/v1/admin/users/${user.id}`, {
+    method: 'PUT',
+    body: JSON.stringify({ password, email_confirm: true, user_metadata: { full_name: fullName } }),
+  });
+} else {
+  user = await call('/auth/v1/admin/users', {
+    method: 'POST',
+    body: JSON.stringify({
+      email,
+      password,
+      email_confirm: true,
+      user_metadata: { full_name: fullName },
+    }),
+  });
+}
+
+await call('/rest/v1/teachers?on_conflict=id', {
+  method: 'POST',
+  headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+  body: JSON.stringify({ id: user.id, email, full_name: fullName }),
+});
+
+console.log(`\n✔  تم إنشاء حساب المعلّم
    البريد    : ${email}
    الاسم     : ${fullName}
-   المعرّف   : ${userId}
+   المعرّف   : ${user.id}
 
    سجّل الدخول من  /#/admin
 `);
