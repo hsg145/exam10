@@ -37,7 +37,7 @@ jobs:
       - name: Secret scan
         run: |
           if git grep -nIE "sb_secret_[A-Za-z0-9_]+|service_role.{0,12}eyJ|sb_secret_.*eyJ" -- . \
-             ':!*.example' ':!.gitignore' ':!SECURITY.md'; then
+             ':!*.example' ':!.gitignore' ':!SECURITY.md' ':!.github/workflows/verify.yml'; then
             echo "::error::a secret key is committed — rotate it immediately"
             exit 1
           fi
