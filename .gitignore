@@ -17,6 +17,8 @@ tsconfig.tsbuildinfo
 
 # local scratch
 dev-preview.html
+.sites/
+sites.manifest.json
 .DS_Store
 Thumbs.db
 *.log
