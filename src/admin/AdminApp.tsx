@@ -35,6 +35,11 @@ const IDLE_MS = 20 * 60 * 1000;
 const AUTO_TITLE = 'English Grammar — Unit 5';
 const AUTO_SECONDS = 20;
 
+/* A saved session id that is not a UUID (left over from an older build) can
+   never match a session row, so it is dropped before any request is sent. */
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const isUuid = (v: unknown): v is string => typeof v === 'string' && UUID_RE.test(v);
+
 type Tab = 'live' | 'preview' | 'questions' | 'report';
 
 type AuthState =
@@ -73,7 +78,12 @@ async function adminGate(email: string): Promise<GateResult | null> {
 export function AdminApp() {
   const [auth, setAuth] = useState<AuthState>({ kind: 'checking' });
   const [tab, setTab] = useState<Tab>('live');
-  const [sessionId, setSessionId] = useState<string | null>(() => load<string | null>(SESSION_KEY, null));
+  const [sessionId, setSessionId] = useState<string | null>(() => {
+    const saved = load<string | null>(SESSION_KEY, null);
+    if (isUuid(saved)) return saved;
+    if (saved != null) save(SESSION_KEY, null);
+    return null;
+  });
   const [data, setData] = useState<SyncPayload | null>(null);
   const [code, setCode] = useState<{ code: string; expiresAt: string; usedCount: number } | null>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -162,7 +172,7 @@ export function AdminApp() {
         const m = errMsg(e);
         /* a saved session that was deleted is not an error — drop it and the
            auto-create effect below opens a fresh room */
-        if (/الجلسة غير موجودة/.test(m)) {
+        if (/الجلسة غير موجودة|invalid input syntax for type uuid/i.test(m)) {
           save(SESSION_KEY, null);
           setSessionId(null);
           setData(null);
@@ -428,7 +438,7 @@ function AdminHead({
         <div className="row" style={{ marginInlineStart: 'auto', gap: 8 }}>
           <span className="badge n tiny" title={email}>
             <Icon name="shield" size={13} style={{ verticalAlign: '-2px', marginInlineEnd: 4 }} />
-            {ar(email.split('@')[0])}
+            Teacher
           </span>
           <button className="btn xs alt" onClick={onSignOut}>
             <Icon name="logout" size={15} />
