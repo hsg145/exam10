@@ -3,7 +3,7 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "منصة اختبار لحظي مباشرة - اختبار الاقترانات",
+  "description": "منصة اختبار لحظي مباشرة - English Grammar · Unit 4 · Adverbs",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",

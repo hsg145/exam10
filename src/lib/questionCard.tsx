@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { Icon } from './icons';
 import { ar, arNum, fmtLine, secs } from './format';
@@ -23,7 +23,8 @@ export function OptionBody({ opt }: { opt: Option }) {
 }
 
 /** English grammar forms highlighted inside the Arabic explanation. */
-const HL = /(-est\b|-er\b|\bmost\b|\bmore\b|\bbetter\b|\bbest\b|\bone of the\b|\bnot as\b|\bthan\b)/gi;
+const HL =
+  /(\b[A-Za-z][A-Za-z'’-]*(?:ly|ily)\b|\b(?:adverb|adjective|verb|subject|object|comma)\b|\b(?:fast|hard|late|early|well|good)\b|y\s*→\s*ily|Adjective\s*\+\s*ly|Adverb\s*\+\s*Adjective|Sentence adverb|\+ ly|-ly|-ily)/gi;
 
 function Highlighted({ text }: { text: string }) {
   const parts = text.split(HL);
@@ -42,40 +43,253 @@ function Highlighted({ text }: { text: string }) {
   );
 }
 
+/* ── Explanation parsing ────────────────────────────────────────────────── */
+
+type WrongItem = { letter: string; text: string };
+
+type ExplanationParts = {
+  reason: string[];
+  idea: string[];
+  rule: string | null;
+  wrong: WrongItem[];
+};
+
+const WRONG_HEAD = /^لماذا\s+البقية\s+خطأ\s*:?\s*$/;
+const WRONG_LINE = /^[-•]\s*([A-F])\s*[).:\-–]\s*(.+)$/i;
+const PLAIN_WRONG = /^[-•]\s*(.+)$/;
+
+function parseExplanation(text: string): ExplanationParts {
+  const out: ExplanationParts = { reason: [], idea: [], rule: null, wrong: [] };
+  let inWrong = false;
+
+  for (const raw of text.split('\n')) {
+    const line = raw.trim();
+    if (!line) continue;
+
+    if (line.startsWith('السبب:')) {
+      inWrong = false;
+      const rest = line.slice('السبب:'.length).trim();
+      if (rest) out.reason.push(rest);
+    } else if (line.startsWith('الفكرة:')) {
+      inWrong = false;
+      const rest = line.slice('الفكرة:'.length).trim();
+      if (rest) out.idea.push(rest);
+    } else if (line.startsWith('القاعدة:')) {
+      inWrong = false;
+      out.rule = line.slice('القاعدة:'.length).trim();
+    } else if (WRONG_HEAD.test(line)) {
+      inWrong = true;
+    } else if (inWrong) {
+      const hit = WRONG_LINE.exec(line);
+      if (hit) out.wrong.push({ letter: hit[1]!.toUpperCase(), text: hit[2]!.trim() });
+      else {
+        const plain = PLAIN_WRONG.exec(line);
+        out.wrong.push({ letter: '', text: (plain ? plain[1] : line).trim() });
+      }
+    } else {
+      out.reason.push(line);
+    }
+  }
+
+  return out;
+}
+
+/* ── Three explanation designs ──────────────────────────────────────────── */
+
+type ExStyle = 'focus' | 'steps' | 'compare';
+
+const EX_STYLES: { id: ExStyle; label: string; icon: 'book' | 'list' | 'grid' }[] = [
+  { id: 'focus', label: 'بطاقة', icon: 'book' },
+  { id: 'steps', label: 'خطوات', icon: 'list' },
+  { id: 'compare', label: 'مقارنة', icon: 'grid' },
+];
+
+function RuleCallout({ rule }: { rule: string }) {
+  return (
+    <div className="ex__rule exv__rule">
+      <span className="ex__rule-label">GRAMMAR RULE</span>
+      <strong dir="ltr">{rule}</strong>
+    </div>
+  );
+}
+
+function ReasonLines({ lines }: { lines: string[] }) {
+  return (
+    <>
+      {lines.map((line, i) => (
+        <p key={i}>
+          <Highlighted text={line} />
+        </p>
+      ))}
+    </>
+  );
+}
+
+function WrongList({ items, compact }: { items: WrongItem[]; compact?: boolean }) {
+  if (!items.length) return null;
+  return (
+    <ul className={`exv__wrong-list${compact ? ' is-compact' : ''}`}>
+      {items.map((w, i) => (
+        <li key={i}>
+          {w.letter && <b className="exv__letter" dir="ltr">{w.letter}</b>}
+          <span>
+            <Highlighted text={w.text} />
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /**
- * The Arabic explanation card shown after every reveal: the reason in Arabic,
- * then the grammar rule in its own small section. Lines are separated by `\n`;
- * the last line may start with «القاعدة:».
+ * The Arabic explanation card shown after every reveal. Three layouts share the
+ * same parsed content: a focused card, a numbered walk-through, and a
+ * correct-vs-distractors comparison. The opening layout follows the question
+ * slot, and the student can switch at any time.
  */
-export function ExplanationBlock({ text }: { text: string }) {
-  const lines = text.split('\n').map((l) => l.trim()).filter(Boolean);
-  const ruleLine = lines.find((l) => l.startsWith('القاعدة:'));
-  const body = lines.filter((l) => !l.startsWith('القاعدة:'));
+export function ExplanationBlock({ text, styleSeed = 0 }: { text: string; styleSeed?: number }) {
+  const parts = useMemo(() => parseExplanation(text), [text]);
+  const initial = EX_STYLES[Math.abs(styleSeed) % EX_STYLES.length]!.id;
+  const [style, setStyle] = useState<ExStyle>(initial);
+
+  useEffect(() => {
+    setStyle(EX_STYLES[Math.abs(styleSeed) % EX_STYLES.length]!.id);
+  }, [styleSeed]);
+
+  const hasReason = parts.reason.length > 0;
+  const hasIdea = parts.idea.length > 0;
+  const hasWrong = parts.wrong.length > 0;
 
   return (
-    <div className="ex__ar" dir="rtl" lang="ar">
-      <header className="ex__head">
+    <div className={`ex__ar exv exv--${style}`} dir="rtl" lang="ar">
+      <header className="ex__head exv__head">
         <span className="ex__badge" aria-hidden="true">
           <Icon name="book" size={16} />
         </span>
-        <div>
+        <div className="exv__title">
           <span className="ex__kicker">ARABIC EXPLANATION</span>
           <h3>لماذا هذه الإجابة صحيحة؟</h3>
         </div>
+        <div className="exv__tabs" role="tablist" aria-label="أسلوب الشرح">
+          {EX_STYLES.map((s) => (
+            <button
+              key={s.id}
+              type="button"
+              role="tab"
+              aria-selected={style === s.id}
+              className={style === s.id ? 'is-on' : ''}
+              onClick={() => setStyle(s.id)}
+            >
+              <Icon name={s.icon} size={13} />
+              {s.label}
+            </button>
+          ))}
+        </div>
       </header>
 
-      <div className="ex__body">
-        {body.map((line, i) => (
-          <p key={i}>
-            <Highlighted text={line} />
-          </p>
-        ))}
-      </div>
+      {style === 'focus' && (
+        <div className="exv__focus">
+          {hasIdea && (
+            <div className="exv__idea">
+              <Icon name="sparkle" size={15} />
+              <ReasonLines lines={parts.idea} />
+            </div>
+          )}
+          {hasReason && (
+            <div className="ex__body exv__reason">
+              <ReasonLines lines={parts.reason} />
+            </div>
+          )}
+          {hasWrong && (
+            <div className="exv__wrong">
+              <h4>
+                <Icon name="xCircle" size={15} />
+                لماذا البدائل خطأ؟
+              </h4>
+              <WrongList items={parts.wrong} />
+            </div>
+          )}
+          {parts.rule && <RuleCallout rule={parts.rule} />}
+        </div>
+      )}
 
-      {ruleLine && (
-        <div className="ex__rule">
-          <span className="ex__rule-label">GRAMMAR RULE</span>
-          <strong dir="ltr">{ruleLine.replace('القاعدة:', '').trim()}</strong>
+      {style === 'steps' && (
+        <div className="exv__steps-wrap">
+          <ol className="exv__steps">
+            {hasReason &&
+              parts.reason.map((line, i) => (
+                <li key={i}>
+                  <span className="exv__num">{i + 1}</span>
+                  <div>
+                    <small>{`الخطوة ${i + 1}`}</small>
+                    <p>
+                      <Highlighted text={line} />
+                    </p>
+                  </div>
+                </li>
+              ))}
+            {hasIdea && (
+              <li className="is-idea">
+                <span className="exv__num">
+                  <Icon name="sparkle" size={15} />
+                </span>
+                <div>
+                  <small>الفكرة</small>
+                  <ReasonLines lines={parts.idea} />
+                </div>
+              </li>
+            )}
+            {parts.rule && (
+              <li className="is-rule">
+                <span className="exv__num">
+                  <Icon name="check" size={16} />
+                </span>
+                <div>
+                  <small>القاعدة</small>
+                  <p dir="ltr" className="exv__rule-en">
+                    {parts.rule}
+                  </p>
+                </div>
+              </li>
+            )}
+          </ol>
+          {hasWrong && (
+            <div className="exv__wrong exv__wrong--chips">
+              <h4>
+                <Icon name="info" size={15} />
+                أخطاء شائعة
+              </h4>
+              <WrongList items={parts.wrong} compact />
+            </div>
+          )}
+        </div>
+      )}
+
+      {style === 'compare' && (
+        <div className="exv__compare-wrap">
+          <div className="exv__compare">
+            <div className="exv__compare-col is-right">
+              <span className="exv__compare-tag">
+                <Icon name="checkCircle" size={14} />
+                الإجابة الصحيحة
+              </span>
+              {hasReason ? <ReasonLines lines={parts.reason} /> : <p>الإجابة المختارة هي الصيغة الصحيحة في هذا السياق.</p>}
+              {hasIdea && (
+                <div className="exv__idea">
+                  <Icon name="sparkle" size={15} />
+                  <ReasonLines lines={parts.idea} />
+                </div>
+              )}
+            </div>
+            <div className="exv__compare-col is-wrong">
+              <span className="exv__compare-tag">
+                <Icon name="xCircle" size={14} />
+                لماذا البدائل خطأ؟
+              </span>
+              {hasWrong ? <WrongList items={parts.wrong} compact /> : <p>لا توجد بدائل خاطئة موضّحة لهذا السؤال.</p>}
+            </div>
+          </div>
+          {parts.rule && <RuleCallout rule={parts.rule} />}
         </div>
       )}
     </div>
@@ -333,7 +547,7 @@ export function RevealCard({
       </div>
 
       <div className={`ex ex--ar ${ok ? 'good' : missed ? 'idle' : 'bad'}`}>
-        <ExplanationBlock text={explanation} />
+        <ExplanationBlock text={explanation} styleSeed={slot} />
         {numberLine && <NumberLine spec={numberLine} />}
         {result?.msTaken != null && result.answered && (
           <p className="tiny" style={{ marginTop: 8 }}>

@@ -377,7 +377,7 @@ function QuestionEditor({
           id="qb"
           value={d.body}
           onChange={(e) => setD({ ...d, body: e.target.value })}
-          placeholder="مثال: Today is ______ than yesterday."
+          placeholder="مثال: The nurse spoke ______ to the child."
           dir="ltr"
         />
         <span className="tiny mut">

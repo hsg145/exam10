@@ -32,7 +32,7 @@ import { ReportPanel } from './ReportPanel';
 const SESSION_KEY = 'qlive.session';
 const BEAT = 12_000;
 const IDLE_MS = 20 * 60 * 1000;
-const AUTO_TITLE = 'English Grammar — Unit 5';
+const AUTO_TITLE = 'English Grammar — Unit 4 · Adverbs';
 const AUTO_SECONDS = 20;
 
 /* A saved session id that is not a UUID (left over from an older build) can

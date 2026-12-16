@@ -119,7 +119,7 @@ function payload(
   const now = new Date();
   const s: SessionInfo = {
     id: '00000000-0000-0000-0000-000000000000',
-    title: 'English Grammar — Unit 5',
+    title: 'English Grammar — Unit 4 · Adverbs',
     status,
     isOpen: true,
     questionSeconds: 20,
@@ -202,8 +202,9 @@ const checks: [string, boolean][] = [
   ['other options locked (answer never leaks early)', html.includes('class="op locked"')],
   ['timed-out notice present', html.includes('راحت عليك')],
   ['countdown rendered', html.includes('class="timer')],
-  ['question body rendered', html.includes('This is the ______ storm of the year.')],
-  ['lesson name rendered', html.includes('صفات التفضيل')],
+  ['question body rendered', html.includes('The children listened ______ when the teacher explained the safety rules.')],
+  ['lesson name rendered', html.includes('تكوين الظرف بإضافة -ly')],
+  ['explanation style tabs rendered', html.includes('class="exv__tabs"') && html.includes('أسلوب الشرح')],
   /* teacher preview */
   ['preview names the student screen', html.includes('شاشة الطلاب الآن')],
   ['preview is labelled read-only', html.includes('محاكاة للعرض فقط')],
@@ -214,7 +215,11 @@ const checks: [string, boolean][] = [
   ['preview prints the explanation under the question', html.includes('class="badge g"') && html.includes('الحل')],
   [
     'preview prints the explanation body',
-    html.includes(fmtLine(QUESTION_BANK[1]!.explanation).replace(/<[^>]+>/g, '').slice(0, 18)),
+    html.replace(/<[^>]+>/g, '').includes(
+      fmtLine(QUESTION_BANK[1]!.explanation.replace(/^السبب:\s*/, ''))
+        .replace(/<[^>]+>/g, '')
+        .slice(0, 18),
+    ),
   ],
 ];
 console.log('\n── checks ──');

@@ -89,7 +89,7 @@ export function HubPage() {
             <p className="hub-lede">
               اكتب رمز الاختبار الذي يعطيك إياه معلّمك، اختر اسمك وإيموجيك، وابدأ.
               النقاط تُحسب على الخادم، والترتيب يتحدّث أمامك، وبعد كل سؤال يظهر شرح عربي
-              يوضّح لماذا الإجابة صحيحة.
+              بثلاثة أساليب — بطاقة أو خطوات أو مقارنة — يوضّح لماذا الإجابة صحيحة.
             </p>
 
             <div className="hub-chips" aria-label="مزايا سريعة">
@@ -168,14 +168,14 @@ export function HubPage() {
               </div>
 
               <p className="stage__q" dir="ltr">
-                Today is <span className="m">______</span> than yesterday.
+                The nurse spoke <span className="m">______</span> to the child.
               </p>
 
               <div className="stage__options" dir="ltr">
-                <span><i>A</i> cold</span>
-                <span className="is-on"><i>B</i> colder <b><Icon name="check" size={13} /></b></span>
-                <span><i>C</i> coldest</span>
-                <span><i>D</i> more cold</span>
+                <span><i>A</i> gentle</span>
+                <span className="is-on"><i>B</i> gently <b><Icon name="check" size={13} /></b></span>
+                <span><i>C</i> gentleness</span>
+                <span><i>D</i> gentler</span>
               </div>
 
               <div className="stage__bars">
@@ -242,7 +242,7 @@ export function HubPage() {
           <article>
             <span className="hub-feature__ico ico-rose"><Icon name="book" size={21} /></span>
             <h3>تتعلّم من كل سؤال</h3>
-            <p>بعد كل جولة يظهر شرح عربي واضح مع قاعدة القواعد، فتتعلّم حتى من إجابتك الخاطئة.</p>
+            <p>بعد كل جولة يظهر شرح عربي واضح بثلاثة أساليب للعرض مع قاعدة القواعد، فتتعلّم حتى من إجابتك الخاطئة.</p>
           </article>
         </section>
 

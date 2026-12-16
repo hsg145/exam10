@@ -1,4 +1,4 @@
-# منصة الاختبار اللحظي — اختبار الاقترانات (الوحدة الثانية، الدروس ١–٦)
+# منصة الاختبار اللحظي — English Grammar (Unit 4 · Period 7 · Adverbs)
 
 > React 19 · TypeScript · Vite · Supabase Realtime · RLS
 > لوحة معلّم + صفحة طلاب لحظية supporting ١٠٠–٢٠٠ طالباً.
@@ -13,9 +13,10 @@
 > 🔒 اقرأ [SECURITY.md](SECURITY.md) قبل النشر. لا مفاتيح سرّية في هذا المستودع.
 > 📖 [دليل النشر والنشر على Vercel](DEPLOY.md).
 
-> **الأسئلة مولَّدة آلياً من الملف الأصلي** ولا تُحرَّر يدوياً:
-> `npm run verify:port` يقارن ٣٧٢ عنصراً (نصوص + كل `path` و`circle` و`line`
-> و`text`) حرفاً بحرف مع `__اختبار الاقترانات…html`.
+> **بنك الأسئلة الحالي (١٠ أسئلة) مكتوب في `src/data/questionBank.ts`** ويغطي
+> الظروف (Adverbs) — Unit 4 · Period 7 · Page 54. بعد كل جولة يظهر شرح عربي
+> بثلاثة أساليب عرض قابلة للتبديل: بطاقة، خطوات، ومقارنة.
+> ولتشغيل `npm run seed` على قاعدة قديمة استخدم `supabase/unit4-adverbs.sql`.
 
 ---
 
@@ -95,7 +96,7 @@ select cron.schedule('quiz-sweep', '0,10,20,30,40,50 * * * *',
                      $$ select public.maintenance_sweep(); $$);
 ```
 
-### ج. بنك الأسئلة (٢٦ سؤالاً — جاهز ✓)
+### ج. بنك الأسئلة (١٠ أسئلة — English Grammar · Unit 4 · Adverbs — جاهز ✓)
 
 ```bash
 npm run seed
@@ -231,7 +232,7 @@ src/
     ui.tsx                 Avatar · Timer · ScoreRing · confetti …
     icons.tsx              ٤٠ أيقونة SVG (بدون إيموجي في الواجهة)
     lessons.ts             أسماء الدروس الستة
-  data/questionBank.ts     بنك الأسئلة (٢٦) بصيغة JSON قابلة للتخزين
+  data/questionBank.ts     بنك الأسئلة (١٠) بصيغة JSON قابلة للتخزين
   student/                 JoinPages · PlayPage · FinalBoard
   admin/                   AdminApp · ControlPanel · QuestionManager · ReportPanel
   styles/global.css        التصميم الأصلي كما هو + أنيميشناته

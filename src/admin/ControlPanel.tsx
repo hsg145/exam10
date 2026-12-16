@@ -404,7 +404,7 @@ export function LiveMonitor({
   onEnsureSession: (title: string, seconds: number) => Promise<string>;
   onResumeSession: (sessionId: string) => Promise<void>;
 }) {
-  const [title, setTitle] = useState('English Grammar — Unit 5');
+  const [title, setTitle] = useState('English Grammar — Unit 4 · Adverbs');
   const [duration, setDuration] = useState(20);
   const [creating, setCreating] = useState(false);
   const [resuming, setResuming] = useState<string | null>(null);

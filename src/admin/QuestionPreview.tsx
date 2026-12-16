@@ -255,7 +255,7 @@ function SettledCard({
       </div>
 
       <div className="ex ex--ar good">
-        <ExplanationBlock text={reveal.explanation} />
+        <ExplanationBlock text={reveal.explanation} styleSeed={slot} />
         {reveal.numberLine && <NumberLine spec={reveal.numberLine} />}
       </div>
 
