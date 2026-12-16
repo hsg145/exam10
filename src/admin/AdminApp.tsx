@@ -212,6 +212,26 @@ export function AdminApp() {
 
   useLive(sessionId, () => void pull(), { answers: true });
 
+  /* A session saved before the bank was replaced still points at deleted
+     question ids, so the server has no question to send while the timer runs
+     and both screens get stuck on "جارٍ تحضير السؤال". Reload the fresh bank
+     once to heal it instead of leaving the room wedged. */
+  const healing = useRef(false);
+  useEffect(() => {
+    if (!sessionId || !data || healing.current) return;
+    const st = data.session.status;
+    const needsQuestion = st === 'question' || st === 'reveal' || st === 'between';
+    if (needsQuestion && !data.question) {
+      healing.current = true;
+      teacherAction(sessionId, 'load_questions')
+        .then((fresh) => setData(fresh))
+        .catch(() => undefined)
+        .finally(() => {
+          healing.current = false;
+        });
+    }
+  }, [data, sessionId]);
+
   /* The moment a round opens, show the teacher what the students see. Only
      hijacks the "live" tab — banking questions or the report is never
      interrupted. The controls stay put in the sidebar either way. */
@@ -263,6 +283,9 @@ export function AdminApp() {
   const doAction = useCallback(
     (action: TeacherAction, message = '') =>
       run(async () => {
+        /* Always pull the current active bank into the room before a start,
+           so a resumed session can never run against stale question ids. */
+        if (action === 'start') await teacherAction(sessionId!, 'load_questions');
         await teacherAction(sessionId!, action);
       }, message),
     [run, sessionId],
