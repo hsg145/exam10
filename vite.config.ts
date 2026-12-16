@@ -2,6 +2,9 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
 export default defineConfig({
+  /* Sub-path hosting (GitHub Pages serves the project at /exam10/) needs a
+     matching base; root hosts such as Vercel keep the default "/". */
+  base: process.env.VITE_BASE || '/',
   plugins: [react()],
   server: { host: true, port: 5173 },
   build: {

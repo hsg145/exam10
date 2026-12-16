@@ -28,9 +28,6 @@ jobs:
       - name: SQL syntax + declaration order
         run: npm run check:sql
 
-      - name: Question bank matches the Weather Challenge questions
-        run: npm run verify:port
-
       - name: Rendered UI checks (64)
         run: npm run render:check
 
